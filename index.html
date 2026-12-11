@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YaVoy Local — Mandados P2P y Tiendas</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen">
+  <div class="max-w-4xl mx-auto px-4 py-6">
+    <!-- Encabezado -->
+    <header class="flex flex-wrap items-center justify-between gap-3 bg-slate-900/90 border border-slate-800 rounded-2xl p-4 mb-5 shadow-lg">
+      <div class="flex items-center gap-3">
+        <div id="appLogo" class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 text-slate-950 font-black flex items-center justify-center text-xl shadow">
+          Y
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg font-extrabold tracking-tight">YaVoy Local</h1>
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              Tarifa Auto
+            </span>
+          </div>
+          <p class="text-xs text-slate-400">Mandados P2P y Tiendas • 0% comisión a tiendas</p>
+        </div>
+      </div>
+
+      <button
+        id="ownerToggleBtn"
+        onclick="handleOwnerAccess()"
+        class="text-xs font-semibold px-3.5 py-2 rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200 transition"
+      >
+        Modo Dueño
+      </button>
+    </header>
+
+    <!-- Navegación por rol -->
+    <nav class="grid grid-cols-3 sm:grid-cols-4 gap-2 bg-slate-900 border border-slate-800 p-1.5 rounded-2xl mb-6" id="roleNav">
+      <button data-role="cliente" onclick="switchRole('cliente')" class="role-btn py-2.5 px-3 rounded-xl text-sm font-bold bg-emerald-500 text-slate-950">
+        Cliente
+      </button>
+      <button data-role="repartidor" onclick="switchRole('repartidor')" class="role-btn py-2.5 px-3 rounded-xl text-sm font-semibold text-slate-300 hover:bg-slate-800">
+        Repartidor
+      </button>
+      <button data-role="tienda" onclick="switchRole('tienda')" class="role-btn py-2.5 px-3 rounded-xl text-sm font-semibold text-slate-300 hover:bg-slate-800">
+        Tienda 0%
+      </button>
+      <button id="ownerTabBtn" data-role="dueno" onclick="switchRole('dueno')" class="hidden role-btn py-2.5 px-3 rounded-xl text-sm font-bold bg-amber-400 text-slate-950">
+        Ganancias Dueño
+      </button>
+    </nav>
+
+    <!-- VISTA CLIENTE -->
+    <section id="view-cliente" class="space-y-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4 shadow-lg">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold">Solicitar un mandado o entrega</h2>
+            <p class="text-xs text-slate-400">La app calcula la tarifa del repartidor automáticamente.</p>
+          </div>
+          <span class="text-xs font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-lg">
+            Rastreo en vivo
+          </span>
+        </div>
+
+        <!-- Datos de contacto y direcciones -->
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Tu nombre completo</label>
+            <input id="clientName" type="text" placeholder="Ej. Carlos Méndez" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Teléfono de contacto</label>
+            <input id="clientPhone" type="tel" placeholder="Ej. (541) 555-0192" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Tipo de servicio</label>
+            <select id="orderType" onchange="updateFareQuote()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500">
+              <option value="Mandado P2P">Mandado personal (P2P)</option>
+              <option value="Entrega de Tienda">Pedido de tienda local (0% comisión)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Distancia estimada (millas)</label>
+            <select id="distanceMiles" onchange="updateFareQuote()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500">
+              <option value="1.5">Corta — ~1.5 mi</option>
+              <option value="3.5" selected>Media — ~3.5 mi</option>
+              <option value="6.0">Larga — ~6.0 mi</option>
+              <option value="10.0">Extendida — ~10.0 mi</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Dirección o lugar de recogida</label>
+            <input id="pickupAddress" type="text" placeholder="Ej. 420 Main St, Tienda La Esquina" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Dirección de entrega</label>
+            <input id="dropoffAddress" type="text" placeholder="Ej. 890 Oak Ave, Depto 4B" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+
+        <div class="grid sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block text-xs text-slate-400 mb-1">Detalle del mandado o productos</label>
+            <input id="orderDesc" type="text" placeholder="Ej. Recoger paquete o 2 aguas y pan" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div id="subtotalBox" class="hidden">
+            <label class="block text-xs text-slate-400 mb-1">Subtotal tienda ($)</label>
+            <input id="subtotalInput" type="number" min="0" step="0.5" value="18" onchange="updateFareQuote()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Instrucciones para el repartidor (opcional)</label>
+          <input id="orderNotes" type="text" placeholder="Ej. Llamar al llegar, tocar timbre o dejar en recepción" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
+        </div>
+
+        <!-- Resumen automático de tarifa + propina opcional -->
+        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p class="text-xs text-slate-400">Tarifa calculada por la app (repartidor)</p>
+              <p id="autoDeliveryFeeText" class="text-xl font-extrabold text-emerald-400">$6.50</p>
+            </div>
+            <div class="w-full sm:w-44">
+              <label class="block text-xs text-slate-400 mb-1">Propina opcional ($)</label>
+              <select id="tipSelect" onchange="updateFareQuote()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm">
+                <option value="0">$0.00</option>
+                <option value="2">$2.00</option>
+                <option value="3" selected>$3.00</option>
+                <option value="5">$5.00</option>
+                <option value="8">$8.00</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="border-t border-slate-800/80 pt-3 flex items-center justify-between text-sm">
+            <span class="text-slate-300 font-medium">Total estimado a pagar</span>
+            <span id="estimatedTotalText" class="text-lg font-black text-white">$9.50</span>
+          </div>
+        </div>
+
+        <button onclick="createOrder()" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold py-3.5 rounded-xl text-sm transition shadow">
+          Confirmar y rastrear mandado
+        </button>
+      </div>
+
+      <!-- Rastreo tipo Uber -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-slate-200">Rastreo de mis mandados</h3>
+          <span class="text-xs text-slate-400">Actualización en tiempo real</span>
+        </div>
+        <div id="clientOrdersList" class="space-y-4"></div>
+      </div>
+    </section>
+
+    <!-- VISTA REPARTIDOR -->
+    <section id="view-repartidor" class="hidden space-y-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p class="text-xs text-slate-400">Mis ganancias como repartidor (100% tarifa app + propina)</p>
+          <p id="driverEarningsDisplay" class="text-3xl font-black text-emerald-400 mt-1">$0.00</p>
+        </div>
+        <span class="text-xs bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-3 py-1.5 rounded-full font-semibold">
+          100% para ti
+        </span>
+      </div>
+
+      <div class="space-y-3">
+        <h3 class="text-sm font-bold text-slate-200">Mandados disponibles y rutas activas</h3>
+        <div id="driverOrdersList" class="space-y-4"></div>
+      </div>
+    </section>
+
+    <!-- VISTA TIENDA -->
+    <section id="view-tienda" class="hidden space-y-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p class="text-xs text-slate-400">Mis ventas en tienda (0% comisión de plataforma)</p>
+          <p id="storeSalesDisplay" class="text-3xl font-black text-emerald-400 mt-1">$0.00</p>
+        </div>
+        <span class="text-xs bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-3 py-1.5 rounded-full font-semibold">
+          0% Comisión
+        </span>
+      </div>
+
+      <div class="space-y-3">
+        <h3 class="text-sm font-bold text-slate-200">Pedidos y seguimiento de tienda</h3>
+        <div id="storeOrdersList" class="space-y-4"></div>
+      </div>
+    </section>
+
+    <!-- VISTA DUEÑO (Protegida por PIN) -->
+    <section id="view-dueno" class="hidden space-y-6">
+      <div class="bg-slate-900 border border-amber-400/40 rounded-2xl p-5 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-amber-300">Panel Privado del Dueño</h2>
+            <p class="text-xs text-slate-400">Tarifa plana de plataforma: $1.00 USD por orden completada</p>
+          </div>
+          <button onclick="lockOwnerMode()" class="text-xs px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200">
+            Bloquear
+          </button>
+        </div>
+
+        <div class="grid sm:grid-cols-3 gap-3">
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-4">
+            <p class="text-xs text-slate-400">Órdenes completadas</p>
+            <p id="ownerCompletedCount" class="text-2xl font-bold mt-1">0</p>
+          </div>
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-4">
+            <p class="text-xs text-slate-400">Ganancia acumulada ($1/orden)</p>
+            <p id="ownerEarningsDisplay" class="text-2xl font-bold text-amber-300 mt-1">$0.00</p>
+          </div>
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-4">
+            <p class="text-xs text-slate-400">Proyección diaria (40 ord.)</p>
+            <p class="text-2xl font-bold text-slate-200 mt-1">$40.00</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const OWNER_PIN = "1234"; // Cambia este PIN antes de publicar en producción
+    let ownerUnlocked = false;
+    let currentRole = "cliente";
+
+    // Etapas estilo Uber para rastreo
+    const STAGES = [
+      { key: "buscando", label: "Buscando repartidor", pct: 20, eta: "5-10 min" },
+      { key: "asignado", label: "Repartidor asignado", pct: 45, eta: "4-8 min" },
+      { key: "recogiendo", label: "En camino a recoger", pct: 70, eta: "3-6 min" },
+      { key: "entregando", label: "Llevando tu mandado", pct: 90, eta: "2-4 min" },
+      { key: "completado", label: "Entregado", pct: 100, eta: "Listo" }
+    ];
+
+    let orders = [
+      {
+        id: 101,
+        clientName: "María López",
+        clientPhone: "(541) 555-0148",
+        type: "Entrega de Tienda",
+        miles: 3.5,
+        pickup: "Tienda La Esquina, 120 Main St",
+        dropoff: "640 Pine St, Casa verde",
+        desc: "2 aguas minerales y pan dulce",
+        notes: "Tocar el timbre al llegar",
+        subtotal: 14,
+        deliveryFee: 6.5,
+        tip: 3,
+        driverName: "Diego R. • Honda Civic",
+        stageIndex: 3
+      },
+      {
+        id: 102,
+        clientName: "Luis Herrera",
+        clientPhone: "(541) 555-0177",
+        type: "Mandado P2P",
+        miles: 1.5,
+        pickup: "Lavandería Exprés, 55 Center Ave",
+        dropoff: "210 Birch Rd",
+        desc: "Recoger ropa limpia y entregar",
+        notes: "Dejar con recepción",
+        subtotal: 0,
+        deliveryFee: 5.0,
+        tip: 2,
+        driverName: "Sofía M. • Toyota Corolla",
+        stageIndex: 4
+      }
+    ];
+
+    function formatMoney(amount) {
+      return `$${Number(amount || 0).toFixed(2)}`;
+    }
+
+    // Cálculo automático de tarifa por la app (sin edición manual del cliente)
+    function calculateAutomaticFee(type, miles) {
+      const baseFee = type === "Entrega de Tienda" ? 3.5 : 3.0;
+      const perMile = 0.85;
+      const raw = baseFee + Number(miles || 1.5) * perMile;
+      return Math.round(raw * 2) / 2; // Redondeo limpio a $0.50
+    }
+
+    function updateFareQuote() {
+      const type = document.getElementById("orderType").value;
+      const miles = parseFloat(document.getElementById("distanceMiles").value) || 1.5;
+      const tip = parseFloat(document.getElementById("tipSelect").value) || 0;
+      const subtotalBox = document.getElementById("subtotalBox");
+      const subtotal = type === "Entrega de Tienda" ? Math.max(0, parseFloat(document.getElementById("subtotalInput").value) || 0) : 0;
+
+      subtotalBox.classList.toggle("hidden", type !== "Entrega de Tienda");
+
+      const fee = calculateAutomaticFee(type, miles);
+      const total = subtotal + fee + tip;
+
+      document.getElementById("autoDeliveryFeeText").textContent = formatMoney(fee);
+      document.getElementById("estimatedTotalText").textContent = formatMoney(total);
+    }
+
+    function handleOwnerAccess() {
+      if (ownerUnlocked) {
+        switchRole("dueno");
+        return;
+      }
+      const pin = prompt("Ingresa el PIN de dueño:");
+      if (pin === OWNER_PIN) {
+        ownerUnlocked = true;
+        document.getElementById("ownerTabBtn").classList.remove("hidden");
+        document.getElementById("ownerToggleBtn").textContent = "Dueño (Desbloqueado)";
+        switchRole("dueno");
+      } else if (pin !== null) {
+        alert("PIN incorrecto.");
+      }
+    }
+
+    function lockOwnerMode() {
+      ownerUnlocked = false;
+      document.getElementById("ownerTabBtn").classList.add("hidden");
+      document.getElementById("ownerToggleBtn").textContent = "Modo Dueño";
+      switchRole("cliente");
+    }
+
+    function switchRole(role) {
+      if (role === "dueno" && !ownerUnlocked) {
+        handleOwnerAccess();
+        return;
+      }
+      currentRole = role;
+
+      document.querySelectorAll("section[id^='view-']").forEach((sec) => sec.classList.add("hidden"));
+      document.getElementById(`view-${role}`).classList.remove("hidden");
+
+      document.querySelectorAll(".role-btn").forEach((btn) => {
+        const isActive = btn.dataset.role === role;
+        btn.className = isActive
+          ? "role-btn py-2.5 px-3 rounded-xl text-sm font-bold bg-emerald-500 text-slate-950"
+          : "role-btn py-2.5 px-3 rounded-xl text-sm font-semibold text-slate-300 hover:bg-slate-800";
+        if (btn.id === "ownerTabBtn") {
+          btn.classList.toggle("hidden", !ownerUnlocked);
+          if (isActive) {
+            btn.className = "role-btn py-2.5 px-3 rounded-xl text-sm font-bold bg-amber-400 text-slate-950";
+          }
+        }
+      });
+
+      renderAll();
+    }
+
+    function createOrder() {
+      const clientName = document.getElementById("clientName").value.trim() || "Cliente Invitado";
+      const clientPhone = document.getElementById("clientPhone").value.trim() || "Sin teléfono";
+      const type = document.getElementById("orderType").value;
+      const miles = parseFloat(document.getElementById("distanceMiles").value) || 1.5;
+      const pickup = document.getElementById("pickupAddress").value.trim() || "Punto de recogida local";
+      const dropoff = document.getElementById("dropoffAddress").value.trim() || "Dirección de entrega";
+      const desc = document.getElementById("orderDesc").value.trim() || "Mandado general";
+      const notes = document.getElementById("orderNotes").value.trim();
+      const subtotal = type === "Entrega de Tienda" ? Math.max(0, parseFloat(document.getElementById("subtotalInput").value) || 0) : 0;
+      const tip = parseFloat(document.getElementById("tipSelect").value) || 0;
+      const deliveryFee = calculateAutomaticFee(type, miles);
+
+      orders.unshift({
+        id: Date.now(),
+        clientName,
+        clientPhone,
+        type,
+        miles,
+        pickup,
+        dropoff,
+        desc,
+        notes,
+        subtotal,
+        deliveryFee,
+        tip,
+        driverName: "Pendiente de asignar",
+        stageIndex: 0
+      });
+
+      document.getElementById("pickupAddress").value = "";
+      document.getElementById("dropoffAddress").value = "";
+      document.getElementById("orderDesc").value = "";
+      document.getElementById("orderNotes").value = "";
+      updateFareQuote();
+      renderAll();
+    }
+
+    function advanceStage(id) {
+      orders = orders.map((o) => {
+        if (o.id !== id) return o;
+        const nextIdx = Math.min(STAGES.length - 1, o.stageIndex + 1);
+        const assignedDriver = nextIdx >= 1 && o.driverName === "Pendiente de asignar"
+          ? "Marco V. • Vehículo verificado"
+          : o.driverName;
+        return { ...o, stageIndex: nextIdx, driverName: assignedDriver };
+      });
+      renderAll();
+    }
+
+    function renderTrackerBar(stageIndex) {
+      const stage = STAGES[stageIndex] || STAGES[0];
+      return `
+        <div class="mt-3 bg-slate-950/90 border border-slate-800 rounded-xl p-3">
+          <div class="flex items-center justify-between text-xs mb-2">
+            <span class="font-bold text-emerald-400">${stage.label}</span>
+            <span class="text-slate-400">ETA: <strong class="text-slate-200">${stage.eta}</strong></span>
+          </div>
+          <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+            <div class="h-full bg-gradient-to-r from-emerald-400 to-teal-300 transition-all duration-300" style="width: ${stage.pct}%"></div>
+          </div>
+          <div class="grid grid-cols-5 gap-1 text-[10px] text-slate-500 mt-2 text-center">
+            ${STAGES.map((s, idx) => `<span class="${idx <= stageIndex ? "text-emerald-300 font-semibold" : ""}">${s.label.split(" ")[0]}</span>`).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAll() {
+      const completed = orders.filter((o) => STAGES[o.stageIndex]?.key === "completado");
+
+      // Ganancias exclusivas del repartidor
+      const driverEarnings = completed.reduce((sum, o) => sum + o.deliveryFee + o.tip, 0);
+      document.getElementById("driverEarningsDisplay").textContent = formatMoney(driverEarnings);
+
+      // Ventas exclusivas de tienda (0% comisión)
+      const storeSales = completed
+        .filter((o) => o.type === "Entrega de Tienda")
+        .reduce((sum, o) => sum + o.subtotal, 0);
+      document.getElementById("storeSalesDisplay").textContent = formatMoney(storeSales);
+
+      // Panel privado del dueño
+      document.getElementById("ownerCompletedCount").textContent = completed.length;
+      document.getElementById("ownerEarningsDisplay").textContent = formatMoney(completed.length * 1.0);
+
+      // Lista de cliente con rastreo estilo Uber
+      document.getElementById("clientOrdersList").innerHTML = orders
+        .map((o) => {
+          const total = o.subtotal + o.deliveryFee + o.tip;
+          return `
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2 shadow">
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <span class="text-[11px] font-bold uppercase tracking-wide text-emerald-400">${o.type} • ${o.miles} mi</span>
+                  <h4 class="font-bold text-base mt-0.5">${o.desc}</h4>
+                  <p class="text-xs text-slate-400">Cliente: ${o.clientName} (${o.clientPhone})</p>
+                </div>
+                <div class="text-right">
+                  <p class="text-xs text-slate-400">Total estimado</p>
+                  <p class="text-base font-extrabold text-white">${formatMoney(total)}</p>
+                </div>
+              </div>
+
+              <div class="grid sm:grid-cols-2 gap-2 text-xs bg-slate-950/60 border border-slate-800/80 rounded-xl p-3">
+                <div><span class="text-slate-400">Recoger en:</span> <span class="text-slate-200 font-medium">${o.pickup}</span></div>
+                <div><span class="text-slate-400">Entregar en:</span> <span class="text-slate-200 font-medium">${o.dropoff}</span></div>
+                <div><span class="text-slate-400">Repartidor:</span> <span class="text-slate-200 font-medium">${o.driverName}</span></div>
+                <div><span class="text-slate-400">Notas:</span> <span class="text-slate-200">${o.notes || "Sin notas"}</span></div>
+              </div>
+
+              ${renderTrackerBar(o.stageIndex)}
+            </div>
+          `;
+        })
+        .join("");
+
+      // Lista de repartidor
+      document.getElementById("driverOrdersList").innerHTML = orders
+        .map((o) => {
+          const stage = STAGES[o.stageIndex];
+          const driverPay = o.deliveryFee + o.tip;
+          let actionBtn = "";
+          if (stage.key === "buscando") {
+            actionBtn = `<button onclick="advanceStage(${o.id})" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold">Aceptar mandado</button>`;
+          } else if (stage.key === "asignado") {
+            actionBtn = `<button onclick="advanceStage(${o.id})" class="px-3.5 py-2 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 text-xs font-extrabold">Ir a recoger</button>`;
+          } else if (stage.key === "recogiendo") {
+            actionBtn = `<button onclick="advanceStage(${o.id})" class="px-3.5 py-2 rounded-xl bg-indigo-400 hover:bg-indigo-300 text-slate-950 text-xs font-extrabold">Iniciar entrega</button>`;
+          } else if (stage.key === "entregando") {
+            actionBtn = `<button onclick="advanceStage(${o.id})" class="px-3.5 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-extrabold">Marcar entregado</button>`;
+          } else {
+            actionBtn = `<span class="text-xs font-bold text-emerald-400 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20">Completado</span>`;
+          }
+
+          return `
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p class="text-xs font-bold text-emerald-400">Tu ganancia: ${formatMoney(driverPay)} (Tarifa ${formatMoney(o.deliveryFee)} + Propina ${formatMoney(o.tip)})</p>
+                  <p class="font-bold text-sm mt-0.5">${o.desc}</p>
+                  <p class="text-xs text-slate-400">${o.pickup} → ${o.dropoff} (${o.miles} mi)</p>
+                </div>
+                ${actionBtn}
+              </div>
+              <p class="text-xs text-slate-400">Contacto cliente: ${o.clientName} • ${o.clientPhone}</p>
+            </div>
+          `;
+        })
+        .join("");
+
+      // Lista de tienda
+      const storeOrders = orders.filter((o) => o.type === "Entrega de Tienda");
+      document.getElementById("storeOrdersList").innerHTML = storeOrders.length
+        ? storeOrders
+            .map((o) => {
+              const stage = STAGES[o.stageIndex];
+              return `
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p class="font-bold text-sm">${o.desc}</p>
+                    <p class="text-xs text-slate-400">Recogida: ${o.pickup} • Entrega: ${o.dropoff}</p>
+                    <p class="text-xs text-emerald-400 mt-1">Estado: ${stage.label}</p>
+                  </div>
+                  <div class="text-right">
+                    <p class="text-xs text-slate-400">Tu venta (0%)</p>
+                    <p class="text-base font-extrabold text-emerald-400">${formatMoney(o.subtotal)}</p>
+                  </div>
+                </div>
+              `;
+            })
+            .join("")
+        : `<p class="text-xs text-slate-400 bg-slate-900 border border-slate-800 rounded-2xl p-4">Aún no hay pedidos de tienda.</p>`;
+    }
+
+    updateFareQuote();
+    renderAll();
+  </script>
+</body>
+</html>
